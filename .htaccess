@@ -1,0 +1,26 @@
+# GOLI GAME · تنظیمات هاست (Apache). همه بخش‌ها داخل IfModule هستند و بی‌خطرند.
+DirectoryIndex index.php index.html
+Options -Indexes
+
+<FilesMatch "\.(sql|log|bak|md|zip)$">
+Require all denied
+</FilesMatch>
+
+# بعد از فعال شدن SSL روی هاست، این سه خط را از حالت کامنت دربیاورید:
+# RewriteEngine On
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml
+</IfModule>
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType image/png "access plus 30 days"
+ExpiresByType image/webp "access plus 30 days"
+</IfModule>
+<IfModule mod_headers.c>
+Header set X-Content-Type-Options "nosniff"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
