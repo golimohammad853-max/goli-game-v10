@@ -1,0 +1,15 @@
+<?php
+require_once __DIR__ . '/../config/session.php';
+if (empty($_SESSION['admin_id'])) { header('Location: login.php'); exit; }
+require_once __DIR__ . '/../config/database.php';
+if (empty($_SESSION['admin_csrf'])) $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
+$csrf=$_SESSION['admin_csrf']; $message=''; $error='';
+if ($_SERVER['REQUEST_METHOD']==='POST') {
+ if (!hash_equals($csrf,$_POST['csrf']??'')) { http_response_code(403); exit('درخواست نامعتبر است.'); }
+ $id=filter_input(INPUT_POST,'product_id',FILTER_VALIDATE_INT); $stock=filter_input(INPUT_POST,'stock',FILTER_VALIDATE_INT);
+ if (!$id || $stock===false || $stock===null || $stock<0 || $stock>1000000) $error='مقدار موجودی معتبر نیست.';
+ else { $u=$pdo->prepare('UPDATE products SET stock=? WHERE id=?'); $u->execute([$stock,$id]); $message='موجودی محصول ذخیره شد.'; }
+}
+$products=$pdo->query('SELECT id,name,stock,is_active FROM products ORDER BY stock ASC,name ASC')->fetchAll();
+function esc($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
+?><!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مدیریت موجودی | GOLI GAME</title><style>*{box-sizing:border-box}body{margin:0;padding:25px;background:#101827;color:#fff;font-family:Tahoma}.wrap{max-width:1000px;margin:auto}.box{background:#1c293b;padding:18px;border-radius:14px;overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}td,th{padding:13px;text-align:right;border-bottom:1px solid #40516b}th{color:#7daeff}input{width:100px;padding:9px;border-radius:7px;background:#101827;border:1px solid #40516b;color:#fff}button,a{background:#2878ff;color:#fff;border:0;border-radius:7px;padding:9px 13px;text-decoration:none;cursor:pointer}.msg{padding:12px;background:#124a38;border-radius:8px}.err{padding:12px;background:#642d35;border-radius:8px}.muted{color:#aab8cc}</style></head><body><main class="wrap"><h1>مدیریت موجودی محصولات</h1><p class="muted">موجودی هر محصول را مستقیم ویرایش کن. محصولاتی که موجودی آن‌ها ۳ یا کمتر است مشخص شده‌اند.</p><p><a href="dashboard.php">بازگشت به داشبورد</a></p><?php if($message):?><p class="msg"><?=esc($message)?></p><?php endif;?><?php if($error):?><p class="err"><?=esc($error)?></p><?php endif;?><div class="box"><table><thead><tr><th>محصول</th><th>وضعیت</th><th>موجودی فعلی</th><th>موجودی جدید</th><th>عملیات</th></tr></thead><tbody><?php foreach($products as $p):?><tr><td><?=esc($p['name'])?></td><td><?=$p['is_active']?'فعال':'غیرفعال'?></td><td><?= (int)$p['stock'] ?><?php if((int)$p['stock']<=3):?> <span style="color:#ffbd69">(کم)</span><?php endif;?></td><td colspan="2"><form method="post" style="display:flex;gap:8px;align-items:center"><input type="hidden" name="csrf" value="<?=esc($csrf)?>"><input type="hidden" name="product_id" value="<?=(int)$p['id']?>"><input type="number" name="stock" min="0" max="1000000" value="<?=(int)$p['stock']?>" required><button type="submit">ذخیره</button></form></td></tr><?php endforeach;?></tbody></table></div></main></body></html>
